@@ -258,6 +258,9 @@ input[type=email],input[type=password]{background:var(--surface-2);border:2px so
 a.btn{text-decoration:none;color:inherit}
 a.btn.primary{color:var(--primary-ink)}
 body.gated .tabs{display:none}
+.demo-box{border-top:2px dashed var(--line);margin-top:6px;padding-top:14px;display:flex;flex-direction:column;gap:6px;align-items:center;text-align:center}
+.demo-box span{color:var(--muted);font-size:.9rem}
+.demo-box .btn{background:var(--sun-soft);width:100%}
 </style>
 <div class="wrap" id="app"></div>
 <nav class="tabs" id="tabs" role="tablist" aria-label="أقسام التطبيق"></nav>
@@ -813,7 +816,7 @@ function bindSettings(){
 const FB_CONFIG={apiKey:"AIzaSyCIEiFTrBwjNIQ_yHz3lV-FCJhPbINL8rU",authDomain:"jadwali-84f4a.firebaseapp.com",projectId:"jadwali-84f4a",storageBucket:"jadwali-84f4a.firebasestorage.app",messagingSenderId:"250248043205",appId:"1:250248043205:web:60788462197f5060eeaeac"};
 const SYNC_KEYS=['routines','reward','alert','childName','gender','rate2'];
 const DEV=(()=>{try{let d=localStorage.getItem('jdw-dev');if(!d){d=Math.random().toString(36).slice(2,10);localStorage.setItem('jdw-dev',d);}return d;}catch(e){return Math.random().toString(36).slice(2,10);}})();
-let fbAuth=null,fdb=null,FV=null,USER=null,CID=null,CHILD=null,unsubChild=null,pushT=null,lastPushed='',liveSeen=0,liveLog=[],cloudReady=false;
+let DEMO=false,fbAuth=null,fdb=null,FV=null,USER=null,CID=null,CHILD=null,unsubChild=null,pushT=null,lastPushed='',liveSeen=0,liveLog=[],cloudReady=false;
 const lsGet=k=>{try{return JSON.parse(localStorage.getItem(k)||'null');}catch(e){return null;}};
 const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true;}catch(e){return false;}};
 const isOwner=()=>!!(CHILD&&USER&&CHILD.owner===USER.uid);
@@ -869,6 +872,7 @@ function applyRemote(d){
   S.ver=3;
 }
 function save(fromSync){
+  if(DEMO){lsSet('jdw-demo',S);return;}
   if(CID)lsSet('jdw-cache-'+CID,{S,child:CHILD});
   if(fromSync||!CID||!fdb)return;
   clearTimeout(pushT);
@@ -924,6 +928,29 @@ function showApp(){
   alertShown=false;tab='schedule';render();
 }
 
+
+/* ---------- try without an account (local demo) ---------- */
+function demoData(){
+  const s=sample();const f=[0,0,1,0,6,2,3,0,1,0],n=[0,1,2,3,4,8,0,1];
+  for(let i=6;i>=1;i--){const dt=new Date();dt.setDate(dt.getDate()-i);const k=dkey(dt);
+    const done=5+((i*7)%8),fe=[],ne=[];
+    for(let j=0;j<2+(i%3);j++){const F=FEEL[f[(i+j)%f.length]];fe.push({e:F[0],w:'أنا '+F[1],t:dt.getTime(),demo:1});}
+    for(let j=0;j<1+(i%3);j++){const N=NEEDS[n[(i*2+j)%n.length]];ne.push({e:N[0],w:N[1],t:dt.getTime(),demo:1});}
+    s.history[k]={stars:done,done,feelings:fe,needs:ne,calm:i%3===0?1:0,demo:1};}
+  s.demo=true;return s;
+}
+function startDemo(fresh){
+  if(unsubChild){unsubChild();unsubChild=null;}
+  DEMO=true;CID=null;CHILD=null;
+  const old=fresh?null:lsGet('jdw-demo');
+  S=old&&old.routines?old:demoData();S.history=S.history||{};
+  if(!S.progress||S.progress.date!==today())S.progress={date:today(),done:{},steps:{}};
+  lsSet('jdw-demo',S);lsSet('jdw-last',{demo:true});
+  cloudReady=true;showApp();
+  if(!old)toast('وضع التجربة: البيانات على هذا الجهاز فقط');
+}
+function leaveDemo(mode){DEMO=false;lsSet('jdw-last',null);closeLayer();if(USER)showChildren();else showAuth(mode||'in');}
+
 /* ---------- gate screens (sign in, children list) ---------- */
 function gate(html){
   document.body.classList.add('gated');
@@ -945,7 +972,10 @@ function showAuth(mode){
     <div class="gate-links">
       ${mode!=='in'?'<button type="button" class="btn small" data-m="in">لديّ حساب: تسجيل الدخول</button>':'<button type="button" class="btn small" data-m="up">ليس لديّ حساب: إنشاء حساب</button>'}
       ${mode==='in'?'<button type="button" class="btn small" data-m="reset">نسيت كلمة المرور</button>':''}
-    </div></form>`);
+    </div>
+    ${mode==='in'?'<div class="demo-box"><b>للتجربة السريعة</b><span>ادخل بجدول جاهز وتقرير توضيحي، بدون إيميل ولا كلمة مرور.</span><button type="button" class="btn" id="aDemo">جرّب التطبيق بدون حساب</button></div>':''}
+    </form>`);
+  if(g.querySelector('#aDemo'))g.querySelector('#aDemo').onclick=()=>startDemo(false);
   g.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>showAuth(b.dataset.m));
   const q=s=>g.querySelector(s),err=m=>{q('#aErr').textContent=m||'';};
   q('#authF').onsubmit=async e=>{
@@ -958,7 +988,7 @@ function showAuth(mode){
       if(mode==='reset'){await fbAuth.sendPasswordResetEmail(email);err('');toast('أُرسل الرابط إلى بريدك');showAuth('in');return;}
       if(mode==='up'){const name=q('#aName').value.trim();if(!name){err('اكتب اسمك');go.disabled=false;return;}
         const cr=await fbAuth.createUserWithEmailAndPassword(email,pass);await cr.user.updateProfile({displayName:name});USER=fbAuth.currentUser;showChildren();}
-      else await fbAuth.signInWithEmailAndPassword(email,pass);
+      else{await fbAuth.signInWithEmailAndPassword(email,pass);}
     }catch(x){err(errAr(x));go.disabled=false;}
   };
 }
@@ -1038,6 +1068,9 @@ function teamHTML(){
     ${isOwner()&&m.uid!==CHILD.owner?`<button class="btn small danger" data-rm="${m.uid}">إزالة</button>`:''}</div>`).join('');
 }
 function accountPanel(){
+  if(DEMO)return `<div class="panel" style="background:var(--sun-soft)"><h2>وضع التجربة</h2>
+    <p class="hint">أنت تجرّب التطبيق بدون حساب. التعديلات محفوظة على هذا الجهاز فقط ولا تصل لأي جهاز آخر. لحفظ جدول طفلك ومشاركته مع المعلم، أنشئ حساباً.</p>
+    <div class="row"><button class="btn small primary" id="dUp">إنشاء حساب حقيقي</button><button class="btn small" id="dIn">تسجيل الدخول</button><button class="btn small" id="dReset">إعادة التجربة من البداية</button></div></div>`;
   return `<div class="panel"><h2>الفريق والمشاركة</h2>
     <p class="hint">كل من في الفريق يرى جدول ${esc(S.childName)} ويعدّله، وتصله طلبات الطفل لحظة بلحظة. ${isOwner()?'أنت ولي الأمر: تضيف الأعضاء وتزيلهم.':'ولي الأمر هو من يضيف الأعضاء أو يزيلهم.'}</p>
     <div style="display:grid;gap:8px" id="teamList">${teamHTML()}</div>
@@ -1052,6 +1085,7 @@ function accountPanel(){
 function newCode(){const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let s='';const r=crypto.getRandomValues(new Uint8Array(6));r.forEach(x=>s+=A[x%A.length]);return s;}
 function bindAccount(){
   const $=id=>document.getElementById(id);
+  if(DEMO){$('dUp').onclick=()=>leaveDemo('up');$('dIn').onclick=()=>leaveDemo('in');$('dReset').onclick=e=>confirmTap(e.currentTarget,'اضغط مرة أخرى للتأكيد',()=>{closeLayer();startDemo(true);});return;}
   document.querySelectorAll('[data-rm]').forEach(b=>b.onclick=e=>confirmTap(e.currentTarget,'اضغط مرة أخرى للإزالة',async()=>{
     const uid=b.dataset.rm;
     try{await fdb.collection('children').doc(CID).update({members:FV.arrayRemove(uid),['team.'+uid]:FV.delete()});toast('أُزيل العضو');}catch(x){toast(errAr(x));}}));
@@ -1077,15 +1111,16 @@ function bindAccount(){
 }
 
 function bootCloud(){
-  if(!window.firebase){gate(`<div class="dialog gate-card"><h2>لا يوجد اتصال</h2><p class="hint">يحتاج التطبيق للإنترنت أول مرة. تأكد من الاتصال ثم أعد فتح الصفحة.</p><button class="btn primary" onclick="location.reload()">إعادة المحاولة</button></div>`);return;}
+  if(!window.firebase){gate(`<div class="dialog gate-card"><h2>لا يوجد اتصال</h2><p class="hint">يحتاج التطبيق للإنترنت أول مرة. تأكد من الاتصال ثم أعد فتح الصفحة.</p><button class="btn primary" onclick="location.reload()">إعادة المحاولة</button><button class="btn" id="offDemo">جرّب التطبيق بدون حساب</button></div>`);document.getElementById('offDemo').onclick=()=>startDemo(false);return;}
   firebase.initializeApp(FB_CONFIG);
   fbAuth=firebase.auth();fdb=firebase.firestore();try{fdb.settings({ignoreUndefinedProperties:true});}catch(e){}FV=firebase.firestore.FieldValue;
   try{fdb.enablePersistence({synchronizeTabs:true}).catch(()=>{});}catch(e){}
   gate(`<div class="dialog gate-card"><h2>جارٍ التحميل…</h2></div>`);
   fbAuth.onAuthStateChanged(u=>{
     USER=u;
-    if(!u){if(unsubChild){unsubChild();unsubChild=null;}CID=null;CHILD=null;closeLayer();showAuth('in');return;}
     const last=lsGet('jdw-last');
+    if(last&&last.demo){if(!DEMO)startDemo(false);return;}
+    if(!u){if(unsubChild){unsubChild();unsubChild=null;}CID=null;CHILD=null;closeLayer();showAuth('in');return;}
     if(last&&last.uid===u.uid&&last.cid)openChild(last.cid);else showChildren();
   });
 }
