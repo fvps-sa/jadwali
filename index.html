@@ -541,7 +541,7 @@ const EN={
 'أريد أن ألعب':'I want to play','أريد حضناً':'I want a hug','نعم':'Yes','لا':'No','توقف من فضلك':'Stop, please','شكراً':'Thank you',
 'الصوت عالٍ جداً':'Too loud','الضوء قوي جداً':'Too bright','أحتاج هدوءاً':'I need quiet','أريد السماعات':'Headphones, please','خفّفوا الضوء':'Dim the lights',
 'أريد لعبتي الحسية':'My sensory toy','أريد مكاناً مريحاً':'A comfortable space','شيء يؤلمني':'Something hurts','لست متأكداً':'Not sure','شيء آخر':'Something else',
-'سعيد':'happy','هادئ':'calm','حزين':'sad','غاضب':'angry','خائف':'scared','متوتر':'worried','متعب':'tired','لا أعرف':'I don\'t know',
+'سعيد':'happy','هادئ':'calm','حزين':'sad','غاضب':'angry','خائف':'scared','متوتر':'worried','متعب':'tired','لا أعرف':'I don\'t know','لا أعرف كيف أشعر':'I don\'t know how I feel',
 'أريد أن أجلس قليلاً':'I want to sit down','أريد أن أغسل وجهي':'I want to wash my face','أريد أن أخبر ماما':'I want to tell mommy','أريد أن أخبر المعلمة':'I want to tell my teacher','رأسي يؤلمني':'My head hurts','بطني يؤلمني':'My tummy hurts','أشعر بالحر':'I feel hot','أشعر بالبرد':'I feel cold','جسمي متعب':'My body is tired','أشعر بالدوخة':'I feel dizzy','قلبي يدق بسرعة':'My heart is racing',
 'بالسيارة':'By car','بالباص':'By bus','مشياً':'Walking','بالطائرة':'By plane','بالقطار':'By train','بالسفينة':'By ship','بسيارة الأجرة':'By taxi',
 'مع بابا':'With Dad','مع ماما':'With Mum','مع العائلة':'With the family',
@@ -1760,7 +1760,7 @@ function startDemo(fresh,pick){
   DEMO=true;CID=null;CHILD=null;
   const old=fresh?null:lsGet('jdw-demo');
   S=old&&old.routines?old:demoData();S.history=S.history||{};ensurePrefs();
-  if(pick){S.prefs.lang=pick==='en'?'en':'ar';if(pick!=='en')S.prefs.dialect=pick;}
+  if(pick){S.prefs.lang=pick==='en'?'en':'ar';if(pick!=='en')S.prefs.dialect=pick;if(pick==='en'&&S.childName==='يوسف')S.childName='Yusuf';if(pick!=='en'&&S.childName==='Yusuf')S.childName='يوسف';}
   if(!S.progress||S.progress.date!==today())S.progress={date:today(),done:{},steps:{}};
   lsSet('jdw-demo',S);lsSet('jdw-last',{demo:true});
   cloudReady=true;showApp();
