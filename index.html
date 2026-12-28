@@ -312,7 +312,7 @@ fieldset.plain[disabled]{opacity:.65}
 .rq{display:flex;align-items:center;gap:8px;font-weight:700}.rq i{width:30px;height:30px;display:block;flex:none}
 .rqst{margin-inline-start:auto;font-size:.85rem;color:var(--muted);font-weight:700}
 .rqst.big{font-size:1.05rem;margin:0;color:var(--ink)}
-.lvl i.lv1{width:56px;height:56px}.lvl i.lv2{width:110px;height:110px}.lvl{justify-content:flex-end;min-width:120px}
+
 .dialog.wide{max-width:640px}
 .calm-acts{justify-content:center}
 .balloon .halo,.balloon i{transition-duration:var(--ph,4s)}
@@ -388,6 +388,13 @@ html[data-look="contrast"] :focus-visible{outline:4px solid #000;outline-offset:
 .dv-opt{flex-direction:column;gap:4px;padding:14px 8px;min-height:96px;border:2px solid transparent}
 .dv-opt b{font-size:1.1rem}.dv-opt span{color:var(--muted);font-size:.95rem}
 .dv-opt[aria-pressed="true"]{border-color:var(--teal,#1E8087)}
+.lvl-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;width:100%}
+.lvl-row .big-tile{padding:12px 4px;justify-content:space-between;min-height:0}
+.lvl-row .big-tile>i,html[data-size] .lvl-row .big-tile>i{width:100%;max-width:104px;height:auto;aspect-ratio:1;display:flex;align-items:center;justify-content:center}
+.lvl-row .big-tile>i img{object-fit:contain;border-radius:0;width:100%;height:100%}
+.lvl-row .big-tile>i.lv1 img{width:58%;height:58%}
+.lvl-row .big-tile.dk{background:var(--bg)}
+.lvl-row .big-tile span{font-size:clamp(1rem,4.2vw,1.25rem)}
 </style>
 <div class="wrap" id="app"></div>
 <nav class="tabs" id="tabs" role="tablist" aria-label="أقسام التطبيق"></nav>
@@ -884,10 +891,10 @@ function feelStep(f,phrase){
   const L0=document.getElementById('layer');
   L0.innerHTML=`<div class="overlay" role="dialog" aria-modal="true" aria-labelledby="fsT"><div class="dialog">
     <h2 id="fsT">${esc(isEN()?'I feel '+TX(f[1]):phrase)}</h2><p>${L('كم؟','How much?')}</p>
-    <div class="row" style="justify-content:center;gap:12px">
-      <button class="big-tile lvl" data-lv="1"><i class="lv1">${im(f[0])}</i><span>${L('قليلاً','A little')}</span></button>
-      <button class="big-tile lvl" data-lv="2"><i class="lv2">${im(f[0])}</i><span>${L('كثيراً','A lot')}</span></button>
-      <button class="big-tile lvl" data-lv="0">${im('🤷')}<span>${L('لا أعرف','I don\'t know')}</span></button>
+    <div class="lvl-row">
+      <button class="big-tile lvl" data-lv="1">${im(f[0],'lv1')}<span>${L('قليلاً','A little')}</span></button>
+      <button class="big-tile lvl" data-lv="2">${im(f[0],'lv2')}<span>${L('كثيراً','A lot')}</span></button>
+      <button class="big-tile lvl dk" data-lv="0">${im('🤷','lv0')}<span>${L('لا أعرف','I don\'t know')}</span></button>
     </div>
     <button class="btn" id="fsSkip">${L('تخطَّ','Skip')}</button></div></div>`;
   const go=lv=>{if(P().feelBody)bodyStep(f,phrase,lv);else{closeLayer();logFeel(f,phrase,lv,[]);}};
