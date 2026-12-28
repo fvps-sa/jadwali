@@ -1137,7 +1137,9 @@ function closeParent(){closeLayer();render();}
 let rpBusy=false,rpAgain=false;
 function renderParent(){
   if(rpBusy){rpAgain=true;return;}rpBusy=true;
-  try{renderParent0();}finally{rpBusy=false;}
+  /* keep an open request popup when the adult area re-renders (e.g. the report updates live) */
+  const L0=document.getElementById('layer'),keep=L0&&L0.querySelector('#reqStack');if(keep)keep.remove();
+  try{renderParent0();}finally{rpBusy=false;if(keep&&!document.getElementById('reqStack'))L0.appendChild(keep);}
   if(rpAgain){rpAgain=false;renderParent();}
 }
 function renderParent0(){
@@ -1597,6 +1599,8 @@ function save(fromSync){
 }
 function pushNow(){
   pushT=null;if(!CID||!fdb)return;
+  /* view-only members never write (the rules refuse it): skip instead of showing an error */
+  if(typeof canEdit==='function'&&!canEdit())return;
   const upd={};
   const cfg=splitMedia(configJSON(false)),cj=JSON.stringify(cfg);
   if(cj!==lastPart.config){upd.config=cfg;lastPart.config=cj;}
