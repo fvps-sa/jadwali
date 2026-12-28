@@ -383,6 +383,11 @@ html[data-look="contrast"] :focus-visible{outline:4px solid #000;outline-offset:
 .same .chips{justify-content:center}
 
 .langbtn{font-weight:800;font-size:1.05rem;font-family:var(--f-display),Tajawal,sans-serif}
+
+.dv-list{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:6px 0 10px}
+.dv-opt{flex-direction:column;gap:4px;padding:14px 8px;min-height:96px;border:2px solid transparent}
+.dv-opt b{font-size:1.1rem}.dv-opt span{color:var(--muted);font-size:.95rem}
+.dv-opt[aria-pressed="true"]{border-color:var(--teal,#1E8087)}
 </style>
 <div class="wrap" id="app"></div>
 <nav class="tabs" id="tabs" role="tablist" aria-label="أقسام التطبيق"></nav>
@@ -1735,11 +1740,27 @@ function demoData(){
     s.history[k]={stars:done,done,feelings:fe,needs:ne,calm:i%3===0?1:0,demo:1};}
   s.demo=true;s.prefs=Object.assign(CALM_PREFS(),{setupDone:true,lang:(lsGet('jdw-ui-lang')||'ar')});return s;
 }
-function startDemo(fresh){
+function demoVoice(){return isEN()?'en':(lsGet('jdw-demo-dialect')||'msa');}
+function demoPick(){
+  const O=[['msa','الفصحى','Standard Arabic','أريد ماء','ar'],['sa','اللهجة السعودية','Saudi Arabic','أبي ماي','ar'],['eg','اللهجة المصرية','Egyptian Arabic','عايز مية','ar'],['en','English','English','I want water','en']];
+  const g=gate(`<div class="dialog gate-card" id="dvF" role="group" aria-labelledby="dvT">
+    <h2 id="dvT">${L('اختر لغة التجربة','Choose the demo language')}</h2>
+    <p class="hint">${L('بأي لغة ولهجة تنطق البطاقات؟ يمكنك تغييرها لاحقاً من الإعدادات.','Which language and dialect should the cards speak? You can change it later in Settings.')}</p>
+    <div class="dv-list">${O.map(([v,ar,en,ex,lg])=>`<button type="button" class="btn dv-opt" data-dv="${v}" aria-pressed="${demoVoice()===v}"><b lang="${lg}">${v==='en'?'English':L(ar,en)}</b><span lang="${lg}">«${ex}»</span></button>`).join('')}</div>
+    <div class="row" style="justify-content:center"><button type="button" class="btn" id="dvBack">${L('رجوع','Back')}</button></div></div>`);
+  g.dataset.view='demo';
+  g.querySelector('#dvBack').onclick=()=>showAuth('in');
+  g.querySelectorAll('[data-dv]').forEach(b=>b.onclick=()=>{const v=b.dataset.dv;
+    if(v==='en'){lsSet('jdw-ui-lang','en');P().lang='en';}else{lsSet('jdw-ui-lang','ar');lsSet('jdw-demo-dialect',v);P().lang='ar';}
+    startDemo(false,v);});
+  const f=g.querySelector('[data-dv][aria-pressed="true"]');if(f)f.focus();
+}
+function startDemo(fresh,pick){
   if(unsubChild){unsubChild();unsubChild=null;}
   DEMO=true;CID=null;CHILD=null;
   const old=fresh?null:lsGet('jdw-demo');
   S=old&&old.routines?old:demoData();S.history=S.history||{};ensurePrefs();
+  if(pick){S.prefs.lang=pick==='en'?'en':'ar';if(pick!=='en')S.prefs.dialect=pick;}
   if(!S.progress||S.progress.date!==today())S.progress={date:today(),done:{},steps:{}};
   lsSet('jdw-demo',S);lsSet('jdw-last',{demo:true});
   cloudReady=true;showApp();
@@ -1754,7 +1775,7 @@ function gate(html){
   if(!g){g=document.createElement('div');g.id='gate';g.className='gate';document.body.appendChild(g);}
   g.innerHTML=`<div class="gate-in"><div class="gate-brand">${im('📅')}<b>${L('جدولي المصوّر','My Picture Schedule')}</b></div>${html}
     <button type="button" class="btn small lang-t" id="gLang">${isEN()?'العربية':'English'}</button></div>`;
-  g.querySelector('#gLang').onclick=()=>{const v=isEN()?'ar':'en';lsSet('jdw-ui-lang',v);P().lang=v;const f=g.dataset.view;if(f==='children')showChildren();else showAuth(f||'in');};
+  g.querySelector('#gLang').onclick=()=>{const v=isEN()?'ar':'en';lsSet('jdw-ui-lang',v);P().lang=v;const f=g.dataset.view;if(f==='children')showChildren();else if(f==='demo')demoPick();else showAuth(f||'in');};
   return g;
 }
 function showAuth(mode){
@@ -1775,7 +1796,7 @@ function showAuth(mode){
     ${mode==='in'?`<div class="demo-box"><b>${L('للتجربة السريعة','Quick try')}</b><span>${L('ادخل بجدول جاهز وتقرير توضيحي، بدون إيميل ولا كلمة مرور. البيانات تبقى على هذا الجهاز.','Open a ready-made schedule and sample report – no email or password. Data stays on this device.')}</span><button type="button" class="btn" id="aDemo">${L('جرّب التطبيق بدون حساب','Try the app without an account')}</button></div>`:''}
     </form>`);
   g.dataset.view=mode;
-  if(g.querySelector('#aDemo'))g.querySelector('#aDemo').onclick=()=>startDemo(false);
+  if(g.querySelector('#aDemo'))g.querySelector('#aDemo').onclick=demoPick;
   g.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>showAuth(b.dataset.m));
   const q=s=>g.querySelector(s),err=m=>{q('#aErr').textContent=m||'';};
   q('#authF').onsubmit=async e=>{
